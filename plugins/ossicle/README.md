@@ -64,3 +64,22 @@ nix/listening-turns.sh ~/korri-listening-ref plugins/ossicle podcasts.list '{"so
 
 A proof against a live Ossicle needs a copy of this folder whose
 `address.ts` names that Ossicle.
+
+Run on aka, 2026-12-09, with korrid at Korri `listening-korrid` 5057e6822
+and a throwaway ossicle-server (3188f07) subscribed to NPR "Up First":
+
+| Handler | Calls | Result |
+|---|---|---|
+| declaration | | `hosts` `[aka.hummingbird-lake.ts.net]`, `listening` `@dev:ossicle`; `korrid-dev-declaration` admits the folder as `@dev:ossicle` |
+| `podcasts.list` | 2 | 1 podcast, 500 episodes, `coverUrl` absolute |
+| `episodes.list` | 2 | 500 episodes, newest first, `format {known: "audio/mpeg"}` (one response of 720,943 bytes) |
+| `release.resolve-stream` | 1 | `<base>/audio/<id>?v=<hash>`; korri-player played it and seeked in it. A release id with a scheme throws |
+| `playback.report`, no position yet | 2 | accepted, `null` |
+| `playback.report` after another device wrote | 3 | conflict, forced write accepted, `null` |
+| `playback.report`, played | 4 | conflict, forced write, `markPlayed`, `null`; `episodes.list` then shows `{seconds: 802, played: true}` |
+| unknown episode, wrong `sourceId` | | throws with the reason |
+
+Limits: ossicle has no paging for `podcast.episodes`, so a show whose
+episodes pass korrid's response bound (4 MiB for listening turns) fails.
+Without a revision in korrid's report, every report after the first meets a
+conflict and costs a second write; a played report uses all four calls.
