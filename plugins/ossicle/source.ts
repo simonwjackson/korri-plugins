@@ -30,7 +30,7 @@ export function sourceBase(base: string): { base: string; host: string } {
   return { base: base.replace(/\/$/, ""), host: match[2] }
 }
 
-export function makeHandlers(base: string, sourceId: string) {
+export function makeHandlers(base: string) {
   const rpc = (request: RpcRequest): PluginHttpRequest => ({
     url: `${base}/rpc`,
     method: "POST",
@@ -41,9 +41,10 @@ export function makeHandlers(base: string, sourceId: string) {
     timeoutMs: RPC_TIMEOUT_MS,
   })
 
-  const checkSource = (input: { sourceId: unknown }) => {
-    if (input.sourceId !== sourceId) throw new Error(`unknown listening source: ${String(input.sourceId)}`)
-  }
+  // korrid routes a turn only to the plugin that declares the source, and
+  // this plugin declares one, so the handlers take `sourceId` as korrid
+  // gives it and only check its shape.
+  const checkSource = (input: { sourceId: unknown }) => text(input.sourceId, "sourceId")
 
   function listPodcasts(input: PodcastsListInput): PluginHttpRequests | ListeningPodcast[] {
     checkSource(input)

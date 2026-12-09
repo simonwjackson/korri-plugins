@@ -10,9 +10,10 @@ export const name = "ossicle"
 export const title = "Ossicle"
 export const description = "Podcasts from your Ossicle library, with listening progress kept in Ossicle."
 
-// A source id has a provider id's shape, `@<namespace>:<name>` (korrid
-// plugin_listening.rs). This folder loads as `@dev:ossicle`, so its one
-// source carries the plugin's own id.
+// A source id has a provider id's shape, `@<namespace>:<name>`, and korrid
+// takes the map key as written (plugin_listening.rs); a plugin cannot read
+// the namespace it loads in. This folder loads as `@dev:ossicle`. The
+// handlers do not repeat it: they use the `sourceId` korrid passes.
 const SOURCE_ID = "@dev:ossicle"
 const { base, host } = sourceBase(address)
 
@@ -24,4 +25,4 @@ export const listening = {
   [SOURCE_ID]: { id: SOURCE_ID, title: "Ossicle" },
 }
 
-export const handlers = makeHandlers(base, SOURCE_ID)
+export const handlers = makeHandlers(base)

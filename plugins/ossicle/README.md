@@ -77,7 +77,7 @@ and a throwaway ossicle-server (3188f07) subscribed to NPR "Up First":
 | `playback.report`, no position yet | 2 | accepted, `null` |
 | `playback.report` after another device wrote | 3 | conflict, forced write accepted, `null` |
 | `playback.report`, played | 4 | conflict, forced write, `markPlayed`, `null`; `episodes.list` then shows `{seconds: 802, played: true}` |
-| unknown episode, wrong `sourceId` | | throws with the reason |
+| unknown episode | | throws with the reason |
 
 Limits: ossicle has no paging for `podcast.episodes`, so a show whose
 episodes pass korrid's response bound (4 MiB for listening turns) fails.
