@@ -10,7 +10,10 @@ export const name = "ossicle"
 export const title = "Ossicle"
 export const description = "Podcasts from your Ossicle library, with listening progress kept in Ossicle."
 
-const SOURCE_ID = "ossicle"
+// A source id has a provider id's shape, `@<namespace>:<name>` (korrid
+// plugin_listening.rs). This folder loads as `@dev:ossicle`, so its one
+// source carries the plugin's own id.
+const SOURCE_ID = "@dev:ossicle"
 const { base, host } = sourceBase(address)
 
 // DEV-ONLY export (ADR 0113): korrid reaches only these hosts for this

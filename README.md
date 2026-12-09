@@ -43,6 +43,14 @@ node nix/discovery-check.ts
 | `korri-plugin-fallout1-ce` | `@simonwjackson:fallout1-ce` | x86_64 and aarch64 Linux |
 | `korri-plugin-fallout2-ce` | `@simonwjackson:fallout2-ce` | x86_64 and aarch64 Linux |
 
+## Ossicle (listening, DEV)
+
+[Ossicle](plugins/ossicle/README.md) is a listening source (Korri ADR 0113):
+a plugin folder for the DEV route (`nix run .#korri-plugin-dev` from Korri),
+with no package. It lists an Ossicle library's podcasts and episodes, gives
+each episode's audio address, and reports playback back. It loads as
+`@dev:ossicle` and needs a korrid with listening.
+
 ## Signs of Rain
 
 [Signs of Rain](plugins/signs-of-rain/README.md) references the game's native

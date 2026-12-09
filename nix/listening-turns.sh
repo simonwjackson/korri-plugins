@@ -24,5 +24,5 @@ cp "$here/listening-turns.rs" "$crate/examples/listening_turns.rs"
 LIBCLANG_PATH="$(nix build --no-link --print-out-paths "$nixpkgs#llvmPackages.libclang.lib")/lib"
 export LIBCLANG_PATH
 cd "$crate"
-timeout 3600 cargo build --quiet --example listening_turns 2>&1 | grep -E '^(error|warning: unused)' -A5 | head -40 || true
+timeout 3600 cargo build --quiet --example listening_turns 2>&1 | grep -E '^error' -A5 | head -40 >&2 || true
 exec timeout 120 "$crate/target/debug/examples/listening_turns" "$folder" "$@"

@@ -20,7 +20,7 @@ It loads as `@dev:ossicle`. It needs a korrid with listening (the
 
 | File | Holds |
 |---|---|
-| `plugin.ts` | identity, `hosts`, the `listening` export and the handler map |
+| `plugin.ts` | identity, `hosts`, the `listening` export (one source, `@dev:ossicle`) and the handler map |
 | `address.ts` | Ossicle's base address; `hosts` is derived from it |
 | `source.ts` | the four handlers and the mapping from Ossicle's records |
 | `wire.ts` | the subset of Ossicle's contract (`contracts/generated/ossicle.ts` at 3188f07) and the listening handler shapes |
@@ -59,7 +59,7 @@ requests with curl, turn by turn:
 
 ```sh
 nix/listening-turns.sh ~/korri-listening-ref plugins/ossicle declaration
-nix/listening-turns.sh ~/korri-listening-ref plugins/ossicle podcasts.list '{"sourceId":"ossicle"}'
+nix/listening-turns.sh ~/korri-listening-ref plugins/ossicle podcasts.list '{"sourceId":"@dev:ossicle"}'
 ```
 
 A proof against a live Ossicle needs a copy of this folder whose
