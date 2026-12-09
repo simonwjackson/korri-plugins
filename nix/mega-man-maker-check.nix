@@ -8,6 +8,9 @@
   pkgs,
   package,
   contract,
+  # Core's korrid.ts imports its generated ./surface and ./settings treaties.
+  surface,
+  settings,
   hostPackage,
   korridPackage,
 }:
@@ -32,6 +35,8 @@ pkgs.runCommand "korri-mega-man-maker-plugin-check"
     cp ${package}/plugin.ts work/plugins/mega-man-maker/plugin.ts
     cp ${../plugins/mega-man-maker/plugin.test.ts} work/plugins/mega-man-maker/plugin.test.ts
     cp ${contractSource} work/contracts/generated/korrid.ts
+    cp ${surface} work/contracts/generated/surface.ts
+    cp ${settings} work/contracts/generated/settings.ts
     cp ${./mega-man-maker-check.ts} work/nix/mega-man-maker-check.ts
     cd work
     tsc --noEmit --strict --skipLibCheck --target ES2022 --module ESNext \

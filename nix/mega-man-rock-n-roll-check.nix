@@ -7,6 +7,9 @@
   package,
   deviceGlibc,
   contract,
+  # Core's korrid.ts imports its generated ./surface and ./settings treaties.
+  surface,
+  settings,
 }:
 let
   contractSource = builtins.path {
@@ -27,6 +30,8 @@ pkgs.runCommand "korri-mega-man-rock-n-roll-plugin-check"
     cp ${package}/plugin.ts work/plugins/mega-man-rock-n-roll/plugin.ts
     cp ${../plugins/mega-man-rock-n-roll/plugin.test.ts} work/plugins/mega-man-rock-n-roll/plugin.test.ts
     cp ${contractSource} work/contracts/generated/korrid.ts
+    cp ${surface} work/contracts/generated/surface.ts
+    cp ${settings} work/contracts/generated/settings.ts
     (cd work && tsc --noEmit --strict --skipLibCheck --target ES2022 --module ESNext \
       --moduleResolution Bundler plugins/mega-man-rock-n-roll/plugin.ts)
     (cd work/plugins/mega-man-rock-n-roll && HOME="$TMPDIR" bun test plugin.test.ts)

@@ -24,8 +24,8 @@ describe("Mega Man Rock N Roll declaration", () => {
     const release = games["mega-man-rock-n-roll"].releases["1.3"]
     expect(release).toEqual({
       hashes: [dataPck],
-      artifacts: [artifacts.game.id],
-      file: { artifact: artifacts.game.id, path: "data.pck" },
+      artifacts: ["game"],
+      file: { artifact: "game", path: "data.pck" },
     })
   })
 

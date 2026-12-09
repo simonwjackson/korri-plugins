@@ -22,7 +22,6 @@ const dataPck =
 // it and requires `data.pck` and `MegaMan_RocknRoll`.
 export const artifacts = {
   game: {
-    id: "@simonwjackson:mega-man-rock-n-roll/game",
     version: "1.3",
     files: [
       {
@@ -41,8 +40,8 @@ export const games = {
     releases: {
       "1.3": {
         hashes: [dataPck],
-        artifacts: ["@simonwjackson:mega-man-rock-n-roll/game"],
-        file: { artifact: "@simonwjackson:mega-man-rock-n-roll/game", path: "data.pck" },
+        artifacts: ["game"],
+        file: { artifact: "game", path: "data.pck" },
       },
     },
   },

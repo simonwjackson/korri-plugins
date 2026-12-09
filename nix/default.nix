@@ -246,6 +246,8 @@ flake-utils.lib.eachSystem [ "x86_64-linux" "aarch64-linux" ] (
         inherit pkgs;
         package = hashlinkFillPlugin;
         contract = korri.lib.${system}.pluginContract;
+        surface = korri + "/contracts/generated/surface.ts";
+        settings = korri.lib.${system}.pluginSettingsContract;
         hostPackage = korri.packages.${system}.korri-plugin-host;
       };
       korri-2ship-plugin = import ./2ship-check.nix {
@@ -281,12 +283,16 @@ flake-utils.lib.eachSystem [ "x86_64-linux" "aarch64-linux" ] (
         package = megaManRockNRollPlugin;
         deviceGlibc = devicePkgs.glibc;
         contract = korri.lib.${system}.pluginContract;
+        surface = korri + "/contracts/generated/surface.ts";
+        settings = korri.lib.${system}.pluginSettingsContract;
       };
       korri-mega-man-maker-source = import ./mega-man-maker-source-check.nix { inherit pkgs; };
       korri-mega-man-maker-plugin = import ./mega-man-maker-check.nix {
         inherit pkgs;
         package = megaManMakerPlugin;
         contract = korri.lib.${system}.pluginContract;
+        surface = korri + "/contracts/generated/surface.ts";
+        settings = korri.lib.${system}.pluginSettingsContract;
         hostPackage = korri.packages.${system}.korri-plugin-host;
         korridPackage = korri.packages.${system}.korrid;
       };

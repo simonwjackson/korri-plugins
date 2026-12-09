@@ -9,7 +9,7 @@ export const description =
   "Removes Dead Cells' stage aspect-ratio clamp before its Steam session."
 
 export const modifiers = {
-  fill: { id: "@simonwjackson:hashlink-fill/fill" },
+  fill: {},
 }
 
 function composeLaunch(input: PluginComposeInput): PluginLaunchOutput {

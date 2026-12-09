@@ -23,7 +23,6 @@ const launchInput = () => ({
 describe("Mega Man Maker declaration", () => {
   test("the game artifact is the pinned public ZIP", () => {
     expect(artifacts.game).toEqual({
-      id: "@simonwjackson:mega-man-maker/game",
       version: "1.10.4.2",
       files: [
         {
@@ -39,8 +38,8 @@ describe("Mega Man Maker declaration", () => {
   test("the release is data.win inside the game artifact, by its hash", () => {
     expect(games["mega-man-maker"].releases["1.10.4.2"]).toEqual({
       hashes: [dataWin],
-      artifacts: [artifacts.game.id],
-      file: { artifact: artifacts.game.id, path: "data.win" },
+      artifacts: ["game"],
+      file: { artifact: "game", path: "data.win" },
     })
   })
 

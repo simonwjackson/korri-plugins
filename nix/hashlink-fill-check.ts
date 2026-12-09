@@ -22,7 +22,7 @@ assert.equal(fix.method, "onResize")
 assert(readFileSync(`${manifest.packages.patcher}/share/licenses/hl-fill/LICENSE`, "utf8").includes("TLin-Y"))
 assert(readdirSync(`${manifest.packages.patcher}/share/licenses/hl-fill/dependencies`).length > 0)
 assert.equal(name, "hashlink-fill")
-assert.deepEqual(modifiers, { fill: { id: "@simonwjackson:hashlink-fill/fill" } })
+assert.deepEqual(modifiers, { fill: {} })
 assert.deepEqual(Object.keys(handlers), ["launch.compose"])
 const input: PluginComposeInput = {
   modifierId: modifiers.fill.id,

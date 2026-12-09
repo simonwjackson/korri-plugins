@@ -22,7 +22,6 @@ const dataWin =
 // `bytes` is the size downloaded on 2026-10-21.
 export const artifacts = {
   game: {
-    id: "@simonwjackson:mega-man-maker/game",
     version: "1.10.4.2",
     files: [
       {
@@ -41,8 +40,8 @@ export const games = {
     releases: {
       "1.10.4.2": {
         hashes: [dataWin],
-        artifacts: ["@simonwjackson:mega-man-maker/game"],
-        file: { artifact: "@simonwjackson:mega-man-maker/game", path: "data.win" },
+        artifacts: ["game"],
+        file: { artifact: "game", path: "data.win" },
       },
     },
   },

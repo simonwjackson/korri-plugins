@@ -2,6 +2,9 @@
   pkgs,
   package,
   contract,
+  # Core's korrid.ts imports its generated ./surface and ./settings treaties.
+  surface,
+  settings,
   hostPackage,
 }:
 let
@@ -34,6 +37,8 @@ pkgs.runCommand "korri-hashlink-fill-plugin-check"
     mkdir -p work/plugins/hashlink-fill work/contracts/generated work/nix
     cp ${package}/plugin.ts work/plugins/hashlink-fill/plugin.ts
     cp ${contractSource} work/contracts/generated/korrid.ts
+    cp ${surface} work/contracts/generated/surface.ts
+    cp ${settings} work/contracts/generated/settings.ts
     cp ${./hashlink-fill-check.ts} work/nix/hashlink-fill-check.ts
     cp ${tsconfig} work/tsconfig.json
     cd work
