@@ -9,7 +9,7 @@ export interface Track {
   durationMs?: number
   trackNumber?: number
   artworkUrl?: string
-  playableFormat:
+  playableFormat?:
     | { status: "known"; value: { contentType: string } }
     | { status: "atFetch" | "unrecorded" | "unavailable" }
 }

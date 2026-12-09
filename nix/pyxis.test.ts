@@ -61,3 +61,11 @@ test("HTTP, wrong tags and rejected outcomes are errors; no service text in them
     assert.throws(() => h["albums.list"]({ sourceId, responses: [res] }), { message: "pyxis operation failed" })
   }
 })
+
+test("pre-484fac2 v4 track defers its format to GET only when the key is absent", () => {
+  const track = { artist: "guest", artworkUrl: `${base}/art`, durationMs: 1234, id: "trk", revision: 1, title: "track", trackNumber: 4 }
+  const rows = (t: object) => h["tracks.list"]({ ...args, responses: [reply(query, { albums: [{ ...album, tracks: [t] }] })] })
+  assert.deepEqual(rows(track), [{ id: "trk", title: "track", artist: "guest", albumId: "a", trackNumber: 4,
+    durationSeconds: 1.234, coverUrl: `${base}/art`, releases: [{ id: "trk", audio: true, format: "atFetch" }] }])
+  for (const format of [null, {}, { status: "new" }]) assert.throws(() => rows({ ...track, playableFormat: format }))
+})

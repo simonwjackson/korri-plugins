@@ -2,8 +2,11 @@ import { base } from "./address.ts"
 import { ready, request } from "./rpc.ts"
 import type { Album, Track, Turn } from "./rpc.ts"
 
-function releases({ id, playableFormat: format }: Track) {
-  switch (format.status) {
+function releases(track: Track) {
+  const { id, playableFormat: format } = track
+  // Older v4 servers omit the key. A present format is authoritative.
+  if (!("playableFormat" in track)) return [{ id, audio: true, format: "atFetch" }]
+  switch (format?.status) {
     case "known": return [{ id, audio: true, format: { known: format.value.contentType } }]
     case "atFetch": return [{ id, audio: true, format: "atFetch" }]
     case "unavailable": case "unrecorded": return []
