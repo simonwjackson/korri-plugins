@@ -20,8 +20,8 @@ It loads as `@dev:ossicle`. It needs a korrid with listening (the
 
 | File | Holds |
 |---|---|
-| `plugin.ts` | identity, `hosts`, the `listening` export (one source, `@dev:ossicle`) and the handler map |
-| `address.ts` | Ossicle's base address; `hosts` is derived from it |
+| `plugin.ts` | identity, the `listening` export (one source, `@dev:ossicle`) and the handler map |
+| `address.ts` | Ossicle's base address |
 | `source.ts` | the four handlers and the mapping from Ossicle's records |
 | `wire.ts` | the subset of Ossicle's contract (`contracts/generated/ossicle.ts` at 3188f07) and the listening handler shapes |
 
@@ -70,7 +70,7 @@ and a throwaway ossicle-server (3188f07) subscribed to NPR "Up First":
 
 | Handler | Calls | Result |
 |---|---|---|
-| declaration | | `hosts` `[aka.hummingbird-lake.ts.net]`, `listening` `@dev:ossicle`; `korrid-dev-declaration` admits the folder as `@dev:ossicle` |
+| declaration | | `listening` `@dev:ossicle`; `korrid-dev-declaration` admits the folder as `@dev:ossicle` |
 | `podcasts.list` | 2 | 1 podcast, 500 episodes, `coverUrl` absolute |
 | `episodes.list` | 2 | 500 episodes, newest first, `format {known: "audio/mpeg"}` (one response of 720,943 bytes) |
 | `release.resolve-stream` | 1 | `<base>/audio/<id>?v=<hash>`; korri-player played it and seeked in it. A release id with a scheme throws |

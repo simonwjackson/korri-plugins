@@ -10,17 +10,19 @@ nix run .#korri-plugin-dev -- ~/code/sandbox/korri-personal-plugins/plugins/pyxi
 ```
 
 Set the credential on that device with `korri plugins credential set
-@dev:pyxis` at the private prompt. Use a scoped **API** token with
-`account:read`, `library:read`, `listen:read` and `listen:write`. Never put
-it in this folder. `address.ts` sets one HTTPS origin; `plugin.ts` names its
-host in `hosts` and `credentialHost`. korrid adds the bearer after admitting a
-request and gives it to the trusted player only on a protected stream load.
+@dev:pyxis api-token --credential-stdin` from a private input. Use a scoped
+**API** token with `account:read`, `library:read`, `listen:read` and
+`listen:write`. Never put it in this folder. `address.ts` sets one HTTPS
+origin. Each RPC and each stream names the token as
+`authorization: Bearer {credential:api-token}` (Korri ADR 0117); korrid puts
+the value in over HTTPS to pyxis only, and gives the stream's headers to the
+trusted player only.
 
 | Handler | Pyxis v4 | Result |
 |---|---|---|
 | `albums.list` | `library.albums.query` (optional cursor) | Album heads with track counts and the next cursor if present |
 | `tracks.list` | Same query, initially artist + title, then cursor only | Tracks of the exact album ID in library order. A missing album is an error. |
-| `release.resolve-stream` | No RPC | `/stream/<track id>` at the configured origin; no token or guessed MIME |
+| `release.resolve-stream` | No RPC | `/stream/<track id>` at the configured origin, with the credential header by name; no token or guessed MIME |
 | `history.list` | `listen.history.list` | Track and optional album IDs, newest first |
 | `playback.report` | `listen.events.append` | `null` for the one accepted play or an identical replay |
 

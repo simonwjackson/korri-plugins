@@ -1,8 +1,10 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { handlers as h, credentialHost, hosts } from "../plugins/pyxis/plugin.ts"
+import * as plugin from "../plugins/pyxis/plugin.ts"
+import { base } from "../plugins/pyxis/address.ts"
 
-const base = `https://${credentialHost}`, sourceId = "@dev:pyxis"
+const h = plugin.handlers, sourceId = "@dev:pyxis"
+const authorization = "Bearer {credential:api-token}"
 const turn = { sourceId, responses: [] }
 const reply = (_tag: string, value: unknown, status = "ready") => ({
   ok: true, status: 200, text: JSON.stringify({ _tag, outcome: { status, value } }),
@@ -19,10 +21,10 @@ const album = { id: "a", title: "compilation", artist: "various", year: 1983, re
 const page = reply(query, { albums: [album], cursor: c })
 const args = { ...turn, albumId: "a", artist: "various", title: "compilation" }
 const request = (_tag: string, payload: object) => ({ _tag: "HttpRequests", requests: [{ url: `${base}/rpc`, method: "POST", timeoutMs: 15000,
-  headers: { "content-type": "application/json", "x-pyxis-contract": "pyxis-rpc-v4" }, body: JSON.stringify({ _tag, payload }) }] })
+  headers: { "content-type": "application/json", "x-pyxis-contract": "pyxis-rpc-v4", authorization }, body: JSON.stringify({ _tag, payload }) }] })
 
 test("shelf passes the opaque cursor and returns album heads only", () => {
-  assert.deepEqual(hosts, [credentialHost])
+  assert.ok(!("hosts" in plugin) && !("credentialHost" in plugin))
   assert.deepEqual(h["albums.list"](turn), request(query, {}))
   assert.deepEqual(h["albums.list"]({ ...turn, cursor: c }), request(query, { cursor: c }))
   assert.deepEqual(h["albums.list"]({ sourceId, responses: [page] }), { cursor: c, albums: [
@@ -40,7 +42,7 @@ test("exact album ID, continuation without filters, tracks in source order and e
   assert.throws(() => h["tracks.list"]({ ...args, responses: [reply(query, { albums: [] })] }), /no longer/)
 })
 test("release route encodes one segment, never requests bytes", () => {
-  assert.deepEqual(h["release.resolve-stream"]({ ...turn, releaseId: "a/b?c#d" }), { url: `${base}/stream/a%2Fb%3Fc%23d` })
+  assert.deepEqual(h["release.resolve-stream"]({ ...turn, releaseId: "a/b?c#d" }), { url: `${base}/stream/a%2Fb%3Fc%23d`, headers: { authorization } })
   assert.throws(() => h["release.resolve-stream"]({ ...turn, releaseId: ".." }))
 })
 test("history preserves event order and missing album; reporting replays the exact event", () => {

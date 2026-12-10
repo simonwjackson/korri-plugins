@@ -31,12 +31,17 @@ export interface Turn {
   responses: { ok: boolean; status: number; text: string }[]
 }
 
+// The person's API token is the `api-token` credential: korrid puts it in
+// place of the name, over HTTPS to pyxis only (Korri ADR 0117). This folder
+// never sees it.
+export const AUTHORIZATION = { authorization: "Bearer {credential:api-token}" } as const
+
 export function request(tag: keyof Ready, payload: object) {
   return {
     _tag: "HttpRequests" as const,
     requests: [{
       method: "POST", url: `${base}/rpc`, timeoutMs: 15000,
-      headers: { "content-type": "application/json", "x-pyxis-contract": "pyxis-rpc-v4" },
+      headers: { "content-type": "application/json", "x-pyxis-contract": "pyxis-rpc-v4", ...AUTHORIZATION },
       body: JSON.stringify({ _tag: tag, payload }),
     }],
   }

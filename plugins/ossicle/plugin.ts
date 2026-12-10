@@ -15,11 +15,7 @@ export const description = "Podcasts from your Ossicle library, with listening p
 // the namespace it loads in. This folder loads as `@dev:ossicle`. The
 // handlers do not repeat it: they use the `sourceId` korrid passes.
 const SOURCE_ID = "@dev:ossicle"
-const { base, host } = sourceBase(address)
-
-// DEV-ONLY export (ADR 0113): korrid reaches only these hosts for this
-// plugin's turns.
-export const hosts = [host]
+const { base } = sourceBase(address)
 
 export const listening = {
   [SOURCE_ID]: { id: SOURCE_ID, title: "Ossicle" },

@@ -1,5 +1,5 @@
 import { base } from "./address.ts"
-import { ready, request } from "./rpc.ts"
+import { AUTHORIZATION, ready, request } from "./rpc.ts"
 import type { Album, Track, Turn } from "./rpc.ts"
 
 function releases(track: Track) {
@@ -54,7 +54,7 @@ export const music = {
     if (typeof releaseId !== "string" || !releaseId || releaseId === "." || releaseId === "..") {
       throw new Error("invalid track id")
     }
-    return { url: `${base}/stream/${encodeURIComponent(releaseId)}` }
+    return { url: `${base}/stream/${encodeURIComponent(releaseId)}`, headers: AUTHORIZATION }
   },
 
   "history.list"(input: Turn) {
