@@ -41,8 +41,14 @@ let
     };
   };
 in
-{
-  packages.patcher = patcher;
-  files.patcher = "${patcher}/bin/hl-fill";
-  files."deadcells.json" = "${fixes}/deadcells.json";
-}
+# The `hashlink` program of the @simonwjackson:hashlink-fill plugin folder
+# (Core ADR 0107): the patcher and its Dead Cells fix.
+pkgs.runCommand "korri-hashlink-fill-program"
+  {
+    passthru = { inherit patcher; };
+  }
+  ''
+    mkdir -p "$out/bin" "$out/share/hashlink-fill"
+    ln -s ${patcher}/bin/hl-fill "$out/bin/hl-fill"
+    ln -s ${fixes}/deadcells.json "$out/share/hashlink-fill/deadcells.json"
+  ''

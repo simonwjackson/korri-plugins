@@ -59,16 +59,17 @@ This plugin does not implement that contract or add another launch path.
 Run on a build machine, never on a target device:
 
 ```sh
-nix build --no-link .#korri-plugin-hashlink-fill
+nix build --no-link .#korri-hashlink-fill-program
 nix build --no-link .#checks.x86_64-linux.korri-hashlink-fill-plugin
 nix build --no-link .#checks.aarch64-linux.korri-hashlink-fill-plugin
 ```
 
-The package runs synthetic Rust tests. The Nix check runs strict TypeScript,
-compose and real Core sandbox admission checks. CI needs no game data. The
-existing Core pin `62432aa04b199caf47399bee23e25ae949efdb92` already supports
-`PluginComposeInput`, explicit `<plugin-id>/<key>` modifier IDs, and modifiers
-without settings handlers. No Core pin change is needed.
+This is a plugin folder (Core ADR 0107): `plugin.ts` names one program,
+`hashlink` (`program.nix`, flake output `korri-hashlink-fill-program`), whose
+paths `hashlink/patcher` and `hashlink/deadcells.json` the compose handler
+reads. The patcher build runs synthetic Rust tests. The Nix check admits the
+folder with korrid's own evaluator (`korrid-dev-declaration`), then runs
+strict TypeScript and the compose checks. CI needs no game data.
 
 For an optional local integration test, pass the built patcher binary:
 

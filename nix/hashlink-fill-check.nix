@@ -1,13 +1,21 @@
+# The @simonwjackson:hashlink-fill plugin folder (Core ADR 0107): korrid
+# admits it as a device does (`korrid-dev-declaration`), plugin.ts
+# type-checks, and its compose handler wraps Steam with the `hashlink`
+# program.
 {
   pkgs,
-  package,
+  program,
   contract,
   # Core's korrid.ts imports its generated ./surface and ./settings treaties.
   surface,
   settings,
-  hostPackage,
+  devDeclaration,
 }:
 let
+  folder = pkgs.lib.fileset.toSource {
+    root = ../plugins/hashlink-fill;
+    fileset = ../plugins/hashlink-fill/plugin.ts;
+  };
   contractSource = builtins.path {
     path = contract;
     name = "korrid.ts";
@@ -34,8 +42,10 @@ pkgs.runCommand "korri-hashlink-fill-plugin-check"
     ];
   }
   ''
+    id=$(${pkgs.lib.getExe devDeclaration} --namespace @simonwjackson ${folder} plugin.ts)
+    test "$id" = "@simonwjackson:hashlink-fill"
     mkdir -p work/plugins/hashlink-fill work/contracts/generated work/nix
-    cp ${package}/plugin.ts work/plugins/hashlink-fill/plugin.ts
+    cp ${folder}/plugin.ts work/plugins/hashlink-fill/plugin.ts
     cp ${contractSource} work/contracts/generated/korrid.ts
     cp ${surface} work/contracts/generated/surface.ts
     cp ${settings} work/contracts/generated/settings.ts
@@ -43,6 +53,6 @@ pkgs.runCommand "korri-hashlink-fill-plugin-check"
     cp ${tsconfig} work/tsconfig.json
     cd work
     tsc --project tsconfig.json
-    bun nix/hashlink-fill-check.ts ${package} ${hostPackage}/bin/korri-plugin
+    bun nix/hashlink-fill-check.ts ${program}
     touch "$out"
   ''

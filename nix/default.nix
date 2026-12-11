@@ -66,14 +66,8 @@ flake-utils.lib.eachSystem [ "x86_64-linux" "aarch64-linux" ] (
       // pkgs.lib.optionalAttrs (system == "aarch64-linux") {
         korri-plugin-mega-man-arena = megaManArenaPlugin;
       };
-    hashlinkFillPlugin = mkPlugin {
-      publisher.namespace = "@simonwjackson";
-      source = pkgs.lib.fileset.toSource {
-        root = ../plugins/hashlink-fill;
-        fileset = ../plugins/hashlink-fill/plugin.ts;
-      };
-      plugin = _: import ../plugins/hashlink-fill/plugin.nix { inherit pkgs; };
-    };
+    # Core ADR 0107: a plugin folder; its one program is built here.
+    hashlinkFillProgram = import ../plugins/hashlink-fill/program.nix { inherit pkgs; };
     smwPlugin = mkPlugin {
       publisher.namespace = "@simonwjackson";
       source = ../plugins/super-mario-world;
@@ -230,7 +224,7 @@ flake-utils.lib.eachSystem [ "x86_64-linux" "aarch64-linux" ] (
   in
   {
     packages = packages // {
-      korri-plugin-hashlink-fill = hashlinkFillPlugin;
+      korri-hashlink-fill-program = hashlinkFillProgram;
       korri-plugin-super-mario-world = smwPlugin;
       korri-plugin-signs-of-rain = signsOfRainPlugin;
       korri-plugin-fallout1-ce = fallout1Plugin;
@@ -244,11 +238,11 @@ flake-utils.lib.eachSystem [ "x86_64-linux" "aarch64-linux" ] (
     checks = {
       korri-hashlink-fill-plugin = import ./hashlink-fill-check.nix {
         inherit pkgs;
-        package = hashlinkFillPlugin;
+        program = hashlinkFillProgram;
         contract = korri.lib.${system}.pluginContract;
         surface = korri + "/contracts/generated/surface.ts";
         settings = korri.lib.${system}.pluginSettingsContract;
-        hostPackage = korri.packages.${system}.korri-plugin-host;
+        inherit (korri.packages.${system}.korrid) devDeclaration;
       };
       korri-2ship-plugin = import ./2ship-check.nix {
         inherit pkgs;

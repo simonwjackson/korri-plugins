@@ -8,6 +8,17 @@ export const title = "HashLink Fill"
 export const description =
   "Removes Dead Cells' stage aspect-ratio clamp before its Steam session."
 
+// Core ADR 0107: the folder's one program; references are <program>/<path key>.
+export const programs = {
+  hashlink: {
+    nix: { flake: "../..#korri-hashlink-fill-program" },
+    paths: {
+      patcher: "bin/hl-fill",
+      "deadcells.json": "share/hashlink-fill/deadcells.json",
+    },
+  },
+}
+
 export const modifiers = {
   fill: {},
 }
@@ -24,8 +35,8 @@ function composeLaunch(input: PluginComposeInput): PluginLaunchOutput {
   if (steamIndex === -1 && basename(plan.command) !== "steam-session") return plan
   const app = plan.args[steamIndex + 1]
   const steamHome = plan.env?.STEAM_HOME
-  const patcher = input.files.patcher
-  const fix = input.files["deadcells.json"]
+  const patcher = input.files["hashlink/patcher"]
+  const fix = input.files["hashlink/deadcells.json"]
   // A malformed or unrelated plan must never prevent the original launch.
   if (!app || !/^[1-9][0-9]*$/.test(app) || !steamHome || !patcher || !fix) return plan
   return {

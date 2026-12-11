@@ -1,26 +1,31 @@
 import assert from "node:assert/strict"
-import { accessSync, constants, readFileSync, readdirSync } from "node:fs"
-import { spawnSync } from "node:child_process"
+import { accessSync, constants, readFileSync, readdirSync, realpathSync } from "node:fs"
 import type { PluginComposeInput } from "../contracts/generated/korrid"
-import { handlers, modifiers, name } from "../plugins/hashlink-fill/plugin"
+import { handlers, modifiers, name, programs } from "../plugins/hashlink-fill/plugin"
 
-const [packagePath, hostCli] = process.argv.slice(2)
-assert(packagePath && hostCli)
-const manifest = JSON.parse(readFileSync(`${packagePath}/manifest.json`, "utf8"))
-assert.deepEqual(manifest.publisher, { namespace: "@simonwjackson" })
-assert.deepEqual(manifest.sources, ["plugin.ts"])
-assert.deepEqual(Object.keys(manifest.packages), ["patcher"])
-assert.deepEqual(Object.keys(manifest.files).sort(), ["deadcells.json", "patcher"])
-assert.deepEqual(manifest.services, {})
-assert.deepEqual(manifest.ports, {})
-accessSync(manifest.files.patcher, constants.X_OK)
-const fix = JSON.parse(readFileSync(manifest.files["deadcells.json"], "utf8"))
+// The folder's `hashlink` program (Core ADR 0107); the Nix check admitted the
+// folder with korrid's own evaluator.
+const [program] = process.argv.slice(2)
+assert(program)
+const files = {
+  "hashlink/patcher": `${program}/bin/hl-fill`,
+  "hashlink/deadcells.json": `${program}/share/hashlink-fill/deadcells.json`,
+}
+assert.deepEqual(programs, {
+  hashlink: {
+    nix: { flake: "../..#korri-hashlink-fill-program" },
+    paths: { patcher: "bin/hl-fill", "deadcells.json": "share/hashlink-fill/deadcells.json" },
+  },
+})
+accessSync(files["hashlink/patcher"], constants.X_OK)
+const fix = JSON.parse(readFileSync(files["hashlink/deadcells.json"], "utf8"))
 assert.equal(fix.app, "588650")
 assert.equal(fix.expected_matches, 2)
 assert.equal(fix.type, "Main")
 assert.equal(fix.method, "onResize")
-assert(readFileSync(`${manifest.packages.patcher}/share/licenses/hl-fill/LICENSE`, "utf8").includes("TLin-Y"))
-assert(readdirSync(`${manifest.packages.patcher}/share/licenses/hl-fill/dependencies`).length > 0)
+const patcherPackage = realpathSync(files["hashlink/patcher"]).replace(/\/bin\/hl-fill$/, "")
+assert(readFileSync(`${patcherPackage}/share/licenses/hl-fill/LICENSE`, "utf8").includes("TLin-Y"))
+assert(readdirSync(`${patcherPackage}/share/licenses/hl-fill/dependencies`).length > 0)
 assert.equal(name, "hashlink-fill")
 assert.deepEqual(modifiers, { fill: {} })
 assert.deepEqual(Object.keys(handlers), ["launch.compose"])
@@ -32,7 +37,7 @@ const input: PluginComposeInput = {
     env: { STEAM_HOME: "/account/steam '; $() #", KEEP_ME: "value" },
     envUnset: ["REMOVE_ME"], directories: ["/account/steam"], cwd: "/game",
   },
-  settings: {}, config: {}, files: manifest.files,
+  settings: {}, config: {}, files,
 }
 const compose = handlers["launch.compose"]
 const planBefore = JSON.stringify(input.plan)
@@ -48,9 +53,9 @@ const wrapped = {
 }
 assert.deepEqual(compose({ ...input, plan: wrapped }), {
   ...wrapped,
-  command: manifest.files.patcher,
+  command: files["hashlink/patcher"],
   args: [
-    "prepare", "--fix", manifest.files["deadcells.json"],
+    "prepare", "--fix", files["hashlink/deadcells.json"],
     "--steam-home", input.plan.env?.STEAM_HOME, "--app", "588650",
     "--cache", `${input.plan.env?.STEAM_HOME}/.korri/hashlink-fill/`,
     "--", wrapped.command, ...wrapped.args,
@@ -58,9 +63,9 @@ assert.deepEqual(compose({ ...input, plan: wrapped }), {
 })
 assert.deepEqual(compose(input), {
   ...input.plan,
-  command: manifest.files.patcher,
+  command: files["hashlink/patcher"],
   args: [
-    "prepare", "--fix", manifest.files["deadcells.json"],
+    "prepare", "--fix", files["hashlink/deadcells.json"],
     "--steam-home", input.plan.env?.STEAM_HOME, "--app", "588650",
     "--cache", `${input.plan.env?.STEAM_HOME}/.korri/hashlink-fill/`,
     "--", input.plan.command, ...input.plan.args,
@@ -80,11 +85,4 @@ for (const plan of [
 ]) assert.strictEqual(compose({ ...input, plan }), plan)
 assert.strictEqual(compose({ ...input, files: {} }), input.plan)
 assert.equal(compose({ ...input, plan: { ...input.plan, args: ["123", "literal arg"] } }).args.at(-1), "literal arg")
-
-// Host seed evaluates the packaged source in Core's actual script sandbox and
-// validates its modifier ID. This pinned Core requires no settings handlers for
-// a modifier with no settings.
-const admission = spawnSync(hostCli, ["seed", packagePath, "https://cache.example.invalid"], { encoding: "utf8" })
-assert.equal(admission.status, 0, admission.stderr)
-assert.equal(JSON.parse(admission.stdout).id, "@simonwjackson:hashlink-fill")
-console.log("HashLink Fill manifest, Core admission and compose checks passed")
+console.log("HashLink Fill folder, program and compose checks passed")
