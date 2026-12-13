@@ -21,6 +21,7 @@ export interface BaseItem {
   Id?: string
   Name?: string | null
   Type?: string
+  CollectionType?: string | null
   Overview?: string | null
   ProductionYear?: number | null
   RunTimeTicks?: number | null

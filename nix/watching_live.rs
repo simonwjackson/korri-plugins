@@ -63,9 +63,11 @@ impl Live<'_> {
         }
         let resume = self.drive("resume.list", json!({}))?;
         println!("  continue watching: {} rows", len(&resume));
-        if let Some(title) = movies.first().or(shows.first()).and_then(|i| i["title"].as_str()) {
-            let found = self.drive("search", json!({ "text": title }))?;
-            println!("  search for the first title: {} movies, {} shows", len(&found["movies"]), len(&found["shows"]));
+        for (what, item) in [("movie", movies.first()), ("show", shows.first())] {
+            if let Some(title) = item.and_then(|i| i["title"].as_str()) {
+                let found = self.drive("search", json!({ "text": title.to_uppercase() }))?;
+                println!("  search for the first {what}'s title in capitals: {} movies, {} shows", len(&found["movies"]), len(&found["shows"]));
+            }
         }
         if let Some(item) = movies.first() {
             let release = &item["releases"][0]["id"];

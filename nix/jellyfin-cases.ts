@@ -75,6 +75,18 @@ const list = (type: string, startIndex: number) => get("/Items", {
 })
 const images = { enableImageTypes: "Primary", imageTypeLimit: 1 }
 
+// The user's libraries (GET /UserViews): two movies views and a shows view.
+const VIEW = "7a1c3e5f7b9d4f0a8c2e4a6c8e0a2c4e", VIEW2 = "8b2d4f6a8c0e4a1b9d3f5b7d9f1b3d5f"
+const view = (Id: string, CollectionType: string, Name: string) =>
+  ({ Name, ServerId: "f00d", Id, IsFolder: true, Type: "CollectionFolder", CollectionType, ImageTags: {}, LocationType: "FileSystem" })
+const views = page([view(VIEW, "movies", "Movies"), view(SHOW.replace("1c", "9e"), "tvshows", "Shows"), view(VIEW2, "movies", "Films")], 0, 3)
+const userViews = { requests: [get("/UserViews")], responses: [views] }
+// A movies view, listed directly (not recursive).
+const listing = (parentId: string, paging?: object) => get("/Items", {
+  parentId, includeItemTypes: "Movie", sortBy: "SortName", fields: "Overview", ...images, ...paging,
+})
+const otherMovie = { ...movieItem, Id: "0c8a7d3f9b5e4f2a8d4c6b8e3f5a7b9d", Name: "Another Picture", ParentId: null }
+
 export interface Case {
   name: string
   operation: string
@@ -85,12 +97,18 @@ export interface Case {
 }
 
 export const cases: Case[] = [
-  { name: "movies, first page with a next cursor", operation: "movies.list", input: { ...turnBase },
-    turns: [{ requests: [list("Movie", 0)], responses: [page([movieItem], 0, 201)] }],
-    result: { movies: [movieRow], cursor: "1" } },
-  { name: "movies, last page", operation: "movies.list", input: { ...turnBase, cursor: "200" },
-    turns: [{ requests: [list("Movie", 200)], responses: [page([movieItem], 200, 201)] }],
-    result: { movies: [movieRow] } },
+  { name: "movies, first page of the first movies library", operation: "movies.list", input: { ...turnBase },
+    turns: [userViews, { requests: [listing(VIEW, { startIndex: 0, limit: 200 })], responses: [page([movieItem], 0, 201)] }],
+    result: { movies: [movieRow], cursor: `${VIEW}:1` } },
+  { name: "movies, a library's last page goes on to the next library", operation: "movies.list", input: { ...turnBase, cursor: `${VIEW}:200` },
+    turns: [userViews, { requests: [listing(VIEW, { startIndex: 200, limit: 200 })], responses: [page([movieItem], 200, 201)] }],
+    result: { movies: [movieRow], cursor: `${VIEW2}:0` } },
+  { name: "movies, the last library's last page", operation: "movies.list", input: { ...turnBase, cursor: `${VIEW2}:0` },
+    turns: [userViews, { requests: [listing(VIEW2, { startIndex: 0, limit: 200 })], responses: [page([otherMovie], 0, 1)] }],
+    result: { movies: [{ ...movieRow, id: otherMovie.Id, title: "Another Picture", coverUrl: cover(otherMovie.Id), releases: release(otherMovie.Id) }] } },
+  { name: "movies, no movies library", operation: "movies.list", input: { ...turnBase },
+    turns: [{ requests: [get("/UserViews")], responses: [page([view(VIEW, "tvshows", "Shows")], 0, 1)] }],
+    result: { movies: [] } },
   { name: "shows, one page", operation: "shows.list", input: { ...turnBase },
     turns: [{ requests: [list("Series", 0)], responses: [page([showItem], 0, 1)] }],
     result: { shows: [showRow] } },
@@ -104,9 +122,12 @@ export const cases: Case[] = [
     turns: [{ requests: [get("/UserItems/Resume", { mediaTypes: "Video", includeItemTypes: "Movie,Episode", fields: "Overview", ...images })],
       responses: [page([episodeItem, movieItem, { Name: "Clip", Id: "6bdf2c8e4a0d4e7f9c1b3d5f7a9b1c3d", Type: "Video" }], 0, 3)] }],
     result: [{ kind: "episode", episode: episodeRow, showTitle: "A Show" }, { kind: "movie", movie: movieRow }] },
-  { name: "search, movies and shows", operation: "search", input: { ...turnBase, text: "a f&lm" },
-    turns: [{ requests: [get("/Items", { searchTerm: "a f&lm", includeItemTypes: "Movie,Series", recursive: true, limit: 50, fields: "Overview", ...images })],
-      responses: [page([showItem, movieItem], 0, 2)] }],
+  { name: "search: shows by the server, movies by title in every movies library", operation: "search", input: { ...turnBase, text: " a fILM " },
+    turns: [
+      { requests: [get("/UserViews"), get("/Items", { searchTerm: " a fILM ", includeItemTypes: "Series", recursive: true, limit: 50, fields: "Overview", ...images })],
+        responses: [views, page([showItem], 0, 1)] },
+      { requests: [listing(VIEW), listing(VIEW2)], responses: [page([otherMovie, movieItem], 0, 2), page([], 0, 0)] },
+    ],
     result: { movies: [movieRow], shows: [showRow] } },
   { name: "the stream of a release, no request", operation: "release.resolve-stream", input: { ...turnBase, releaseId: MOVIE },
     turns: [], result: { url: `${base}/Videos/${MOVIE}/stream?static=true`, headers: { authorization } } },
@@ -138,6 +159,7 @@ export const failures = [
   { name: "a forbidden token", operation: "resume.list", input: { ...turnBase }, responses: [empty(403)], message: "credentialUnauthorized" },
   { name: "an unknown show", operation: "episodes.list", input: { ...turnBase, showId: SHOW }, responses: [empty(404)], message: "show not found" },
   { name: "a server error", operation: "played.set", input: { ...turnBase, itemId: MOVIE, played: true }, responses: [empty(503)], message: "HTTP 503" },
-  { name: "a bad cursor", operation: "movies.list", input: { ...turnBase, cursor: "-1" }, responses: [], message: "invalid cursor" },
+  { name: "a bad cursor", operation: "movies.list", input: { ...turnBase, cursor: "200" }, responses: [], message: "invalid cursor" },
+  { name: "a cursor whose library is gone", operation: "movies.list", input: { ...turnBase, cursor: "0d0d0d:0" }, responses: [views], message: "library of this cursor is gone" },
   { name: "a report with both ids", operation: "playback.report", input: { ...turnBase, movieId: MOVIE, episodeId: EPISODE, seconds: 1, played: false, deviceName: "thor" }, responses: [], message: "one movieId or one episodeId" },
 ]

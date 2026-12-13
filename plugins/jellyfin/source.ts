@@ -4,18 +4,16 @@
 // throws; korrid reports the source as failing.
 import { serverBase } from "./address.ts"
 import { AUTHORIZATION, checked, get, post, queryResult, segment, turn } from "./http.ts"
-import { episode, movie, resumeRow, season, show } from "./records.ts"
+import { IMAGES, listMovies, PAGE, search } from "./movies.ts"
+import { episode, resumeRow, season, show } from "./records.ts"
 import type { BaseItem, HttpResponse, QueryResult, ResumeRow, Turn } from "./wire.ts"
 
-// korrid reads every page (at most 200); 200 items with an overview are
-// far below the 4 MiB response bound.
-const PAGE = 200
-const SEARCH_LIMIT = 50
 const TICKS_PER_SECOND = 10_000_000
 
-// One Primary image tag per item keeps each response small.
-const IMAGES = { enableImageTypes: "Primary", imageTypeLimit: 1 } as const
-const LIST = { recursive: true, fields: "Overview", ...IMAGES, sortBy: "SortName" } as const
+// Shows are indexed recursively (movies are not; see movies.ts). korrid
+// reads every page (at most 200); 200 items with an overview are far below
+// the 4 MiB response bound.
+const SHOWS = { includeItemTypes: "Series", recursive: true, fields: "Overview", ...IMAGES, sortBy: "SortName" } as const
 
 function last(input: Turn): HttpResponse {
   return input.responses[input.responses.length - 1]
@@ -34,18 +32,6 @@ function nextCursor(page: QueryResult & { Items: BaseItem[] }, start: number): {
   return page.Items.length > 0 && end < page.TotalRecordCount ? { cursor: String(end) } : {}
 }
 
-function paged<T>(
-  input: Turn & { cursor?: string }, type: "Movie" | "Series",
-  map: (base: string, item: BaseItem) => T,
-): ReturnType<typeof turn> | { items: T[]; cursor?: string } {
-  const base = serverBase(input.settings)
-  const start = startIndex(input.cursor)
-  if (!input.responses.length) {
-    return turn(get(base, "/Items", { includeItemTypes: type, ...LIST, startIndex: start, limit: PAGE }))
-  }
-  const page = queryResult(last(input), type === "Movie" ? "movies" : "shows")
-  return { items: page.Items.map((item) => map(base, item)), ...nextCursor(page, start) }
-}
 
 function boolean(value: unknown, field: string): boolean {
   if (typeof value !== "boolean") throw new Error(`${field} must be a boolean`)
@@ -62,15 +48,16 @@ interface Report {
 
 export const handlers = {
   "movies.list"(input: Turn & { cursor?: string }) {
-    const page = paged(input, "Movie", movie)
-    if ("_tag" in page) return page
-    return { movies: page.items, ...(page.cursor !== undefined && { cursor: page.cursor }) }
+    return listMovies(serverBase(input.settings), input)
   },
 
+  // The cursor is the next page's StartIndex, as decimal text.
   "shows.list"(input: Turn & { cursor?: string }) {
-    const page = paged(input, "Series", show)
-    if ("_tag" in page) return page
-    return { shows: page.items, ...(page.cursor !== undefined && { cursor: page.cursor }) }
+    const base = serverBase(input.settings)
+    const start = startIndex(input.cursor)
+    if (!input.responses.length) return turn(get(base, "/Items", { ...SHOWS, startIndex: start, limit: PAGE }))
+    const page = queryResult(last(input), "shows")
+    return { shows: page.Items.map((item) => show(base, item)), ...nextCursor(page, start) }
   },
 
   "seasons.list"(input: Turn & { showId: string }) {
@@ -102,21 +89,12 @@ export const handlers = {
       .filter((row): row is ResumeRow => row !== undefined)
   },
 
+  // Shows by the server's search; movies matched by title (movies.ts).
   search(input: Turn & { text: string }) {
     const base = serverBase(input.settings)
     if (typeof input.text !== "string") throw new Error("text must be a string")
     if (!input.text.trim()) return { movies: [], shows: [] }
-    if (!input.responses.length) {
-      return turn(get(base, "/Items", {
-        searchTerm: input.text, includeItemTypes: "Movie,Series", recursive: true, limit: SEARCH_LIMIT,
-        fields: "Overview", ...IMAGES,
-      }))
-    }
-    const items = queryResult(last(input), "search").Items
-    return {
-      movies: items.filter((item) => item.Type === "Movie").map((item) => movie(base, item)),
-      shows: items.filter((item) => item.Type === "Series").map((item) => show(base, item)),
-    }
+    return search(base, input.text, input)
   },
 
   // The original file, as stored (ADR 0123 point 6). No request.

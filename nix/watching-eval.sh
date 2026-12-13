@@ -15,6 +15,11 @@ here=$(cd "$(dirname "$0")" && pwd)
 korri=$(realpath "$1")
 folder=$(realpath "$2")
 shift 2
+# The example runs in the korrid crate: make a file argument absolute.
+case "${1:-}" in
+  cases) set -- cases "$(realpath "$2")" ;;
+  live) set -- live "$2" "$(realpath "$3")" "${@:4}" ;;
+esac
 crate="$korri/services/korrid"
 cp "$here/watching-eval.rs" "$crate/examples/watching_eval.rs"
 cp "$here/watching_live.rs" "$crate/examples/watching_live.rs"

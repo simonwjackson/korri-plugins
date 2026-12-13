@@ -55,7 +55,13 @@ test("records keep only what the server gave", () => {
   assert.throws(() => handler("episodes.list")({ ...input, responses: ok([{ ...episodeItem, SeasonId: null }]) }), /season/)
   // An empty page ends paging even when the total says more.
   const page = { status: 200, ok: true, url: base, headers: {}, text: JSON.stringify({ Items: [], TotalRecordCount: 9, StartIndex: 0 }) }
-  assert.deepEqual(handler("movies.list")({ ...input, responses: [page] }), { movies: [] })
+  assert.deepEqual(handler("shows.list")({ ...input, responses: [page] }), { shows: [] })
+  // A movies library that is empty ends that library's paging too.
+  const views = { ...page, text: JSON.stringify({ Items: [{ Id: "v1", CollectionType: "movies" }], TotalRecordCount: 1, StartIndex: 0 }) }
+  assert.deepEqual(handler("movies.list")({ ...input, responses: [views, page] }), { movies: [] })
+  // Search without a movies library asks only for shows.
+  const noMovies = { ...page, text: JSON.stringify({ Items: [{ Id: "v2", CollectionType: "tvshows" }], TotalRecordCount: 1, StartIndex: 0 }) }
+  assert.deepEqual(handler("search")({ ...input, text: "x", responses: [noMovies, page] }), { movies: [], shows: [] })
   // An id is one path segment.
   const stream = handler("release.resolve-stream")({ ...input, releaseId: "a/b?c" }) as { url: string }
   assert.equal(stream.url, `${base}/Videos/a%2Fb%3Fc/stream?static=true`)
