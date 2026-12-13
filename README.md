@@ -51,6 +51,15 @@ with no package. It lists an Ossicle library's podcasts and episodes, gives
 each episode's audio address, and reports playback back. It loads as
 `@dev:ossicle` and needs a korrid with listening.
 
+## Jellyfin (watching, DEV)
+
+[Jellyfin](plugins/jellyfin/README.md) is a watching source (Korri ADR
+0123): a plugin folder for the DEV route, with no package. It lists a
+Jellyfin server's movies and TV shows, gives each item's stream, and reports
+progress and watched marks back. The server address is a device setting and
+the token a credential; neither is in this repository. It loads as
+`@dev:jellyfin` and needs a korrid with watching.
+
 ## Signs of Rain
 
 [Signs of Rain](plugins/signs-of-rain/README.md) references the game's native

@@ -1,0 +1,176 @@
+# Jellyfin (watching source)
+
+`jellyfin` lists the movies and TV shows on your Jellyfin server for Korri's
+watching session (Korri ADR 0123). It gives the address of each item's
+video, and it sends your progress and watched marks back to the server.
+It plays nothing: korrid gives the stream to a video player.
+
+This is a plugin folder for the DEV route (Korri ADR 0107). There is no
+package. From a Korri checkout that has watching (`feat/watching-korrid`):
+
+```sh
+nix run .#korri-plugin-dev -- ~/code/sandbox/korri-personal-plugins/plugins/jellyfin --host <device>
+```
+
+It loads as `@dev:jellyfin`. Its watching source is `@dev:jellyfin`.
+
+## Set it up on a device
+
+The plugin needs two things on each device. Neither is in this folder.
+
+**1. The server address.** This is a device setting of the plugin, named
+`address`. Write the server's base address, for example
+`https://jellyfin.example.org` or `https://jellyfin.example.org:8920`. Add
+a path if your server has a base path (`https://example.org/jellyfin`).
+
+- On the device: open the device settings page. The plugin's group,
+  "Jellyfin", shows the line "Applies to listening and watching on this
+  device". Set "Server address" there.
+- With the Korri CLI:
+
+  ```sh
+  korri launch-settings set --runner @dev:jellyfin/default plugin.address=https://jellyfin.example.org
+  ```
+
+  This is the device-place settings write that SCRIPTING.md ("Source
+  settings") gives: place `{ layer: Device, scope: Runner("@dev:jellyfin/default") }`,
+  path `plugin.address`. korrid keeps the value in `device.yaml` in the
+  plugin's runner bucket. The command line comes from the CLI's source
+  (`clients/cli/src/launch_settings.rs`); it has not been run against a
+  device with this plugin.
+
+The address must start with `https://` and use a DNS name, not an IP
+address. korrid sends the token only over HTTPS, and a source reaches a
+server only through a DNS name. Without an address, or with an address
+that breaks these rules, every handler fails with a message that says so.
+The plugin never guesses an address.
+
+**2. The token.** The plugin signs in as you with a Jellyfin user token
+(make one with Quick Connect). Its credential name is `access-token`. Put
+it on the device from a private input; never type it on a command line:
+
+```sh
+korri plugins credential set <PLUGIN_ID> access-token --credential-stdin
+```
+
+`<PLUGIN_ID>` is `@dev:jellyfin` for the DEV route, or the installed plugin
+id for a persistent folder. Every request and every stream names the token
+as `authorization: MediaBrowser Token="{credential:access-token}"`. korrid
+puts the value in when it sends the request. This folder never sees it.
+
+## Files
+
+| File | Holds |
+|---|---|
+| `plugin.ts` | identity, the `watching` export and the handler map |
+| `address.ts` | reads and checks `settings.plugin.address` |
+| `settings.ts` | `settings.describe`: the `address` setting |
+| `source.ts` | the handlers |
+| `records.ts` | Jellyfin's items to Korri's movies, shows, seasons and episodes |
+| `http.ts` | the requests, the credential header, and reading the answers |
+| `wire.ts` | the Jellyfin fields read (OpenAPI 10.11.6) and Korri's result shapes |
+
+## Handlers
+
+Each handler is a request turn (Korri ADR 0016). It returns the requests it
+needs; korrid sends them and calls it again with the answers. Requests use
+GET and POST only.
+
+| Handler | Jellyfin | Result |
+|---|---|---|
+| `movies.list {cursor?}` | `GET /Items?includeItemTypes=Movie&recursive=true&fields=Overview&enableImageTypes=Primary&imageTypeLimit=1&sortBy=SortName&startIndex=&limit=200` | `{ movies, cursor? }` |
+| `shows.list {cursor?}` | the same with `Series` | `{ shows, cursor? }` |
+| `seasons.list {showId}` | `GET /Shows/{id}/Seasons` | `[{ id, showId, title, seasonNumber? }]` |
+| `episodes.list {showId}` | `GET /Shows/{id}/Episodes?fields=Overview&enableImageTypes=Primary&imageTypeLimit=1` | every season's episodes, in the server's order |
+| `resume.list` | `GET /UserItems/Resume?mediaTypes=Video&includeItemTypes=Movie,Episode&fields=Overview&enableImageTypes=Primary&imageTypeLimit=1` | `[{ kind: "movie", movie } \| { kind: "episode", episode, showTitle }]`, in the server's order (latest first) |
+| `search {text}` | `GET /Items?searchTerm=&includeItemTypes=Movie,Series&recursive=true&limit=50&fields=Overview&enableImageTypes=Primary&imageTypeLimit=1` | `{ movies, shows }` |
+| `release.resolve-stream {releaseId}` | none | `{ url: <address>/Videos/{id}/stream?static=true, headers: { authorization } }` |
+| `played.set {itemId, played}` | true: `POST /UserPlayedItems/{id}`; false: `POST /UserItems/{id}/UserData` with `{"Played": false}` | `null` |
+| `playback.report {movieId \| episodeId, seconds, played, deviceName}` | `POST /Sessions/Playing/Progress` with `ItemId`, `PositionTicks`, `CanSeek: true`, `PlayMethod: "DirectPlay"`; then `POST /Sessions/Playing/Stopped` with `ItemId`, `PositionTicks` when `played` is true | `null` |
+| `settings.describe` | none | the `address` setting, `x-korri-scope: device` |
+
+- The cursor is the next page's `StartIndex` as text. There is a next page
+  while `StartIndex` plus the items on the page is less than
+  `TotalRecordCount`. An empty page ends the paging.
+- Ticks ÷ 10,000,000 = seconds. `durationSeconds` is `RunTimeTicks`;
+  `position` is `UserData.PlaybackPositionTicks` and `UserData.Played`.
+- `coverUrl` is `<address>/Items/{id}/Images/Primary?tag={tag}` from the
+  item's own `ImageTags.Primary`. The image route needs no credential;
+  korrid fetches it without one. An item without a Primary image has no
+  `coverUrl`.
+- Each movie and episode has one release, `{ id: <item id>, audio: false,
+  format: "atFetch" }`. The original file plays (ADR 0123, point 6).
+- `seasonNumber` and `episodeNumber` are left out when the server's number
+  is missing, negative or not whole. An episode without `SeasonId` or
+  `SeriesId` fails the read; Korri's episode needs both.
+- `resume.list` leaves out an item that is neither a movie nor an episode.
+- HTTP 401 and 403 throw `credentialUnauthorized`. 404 throws "not found".
+  Errors never carry the server's text.
+- `playback.report` does not send `deviceName`: the token's device record
+  names the device to the server.
+
+## Checks (on a build host, never on a device)
+
+```sh
+timeout 120 node --test nix/jellyfin.test.ts
+timeout 120 tsc --strict --noEmit --target es2022 --module preserve --allowImportingTsExtensions plugins/jellyfin/plugin.ts
+node nix/jellyfin-cases-json.ts > cases.json
+nix/watching-eval.sh <korri-copy> plugins/jellyfin declaration
+nix/watching-eval.sh <korri-copy> plugins/jellyfin cases cases.json
+```
+
+`nix/jellyfin-cases.ts` holds every handler's turns with invented data,
+shaped as the server's OpenAPI document (10.11.6) gives them. The Node
+tests run them; `nix/watching-eval.sh` runs them through korrid's own
+evaluator and korrid's own admission types (`watching/source.rs`), in a Git
+copy of Korri at `feat/watching-korrid`. The script adds an example to that
+copy and makes korrid's `call_listening_operation` public there, so the
+example uses the same call and result budget as korrid's watching turns.
+
+## Live check
+
+`nix/jellyfin-live.sh` drives every handler against a real server, turn by
+turn, through the same evaluator. Run it on a build host:
+
+```sh
+nix/jellyfin-live.sh <korri-copy> https://<server name> [--write] [--write-played]
+```
+
+It reads the token from `~/.config/korri-proof/jellyfin-access-token`
+(or `JELLYFIN_TOKEN_FILE`). It puts the token into a request only when curl
+sends it, on curl's standard input, only over HTTPS to the address's host,
+and it prints no token. Without a flag it writes nothing to the account.
+`--write` sets the watched mark that one watched and one unwatched movie
+already have, and reports the first Continue watching item at its own
+position. `--write-played` also reports a watched movie as played to its
+end.
+
+### Not confirmed until the live check runs
+
+These come from the OpenAPI document and Jellyfin's source, not from the
+owner's server:
+
+- that a Quick Connect token in `MediaBrowser Token="…"` is accepted on
+  every route used here, and on the stream;
+- that `POST /UserPlayedItems/{id}` with korrid's empty form body is
+  accepted (OpenAPI declares no body);
+- that `POST /UserItems/{id}/UserData` with `{"Played": false}` clears the
+  mark and keeps the other user data;
+- that a Progress report without a prior `POST /Sessions/Playing` stores
+  the position, and that Stopped near the end marks the item watched
+  (the server's own rule);
+- that the stream answers a range request with the original file.
+
+A pause is not reported as a pause: korrid's report has no paused state, so
+the plugin sends no `IsPaused`. The server shows the item as playing until
+the next report. The plugin sends `Stopped` only when `played` is true, so
+after Stop in Korri the server may keep the session as playing until it
+times out.
+
+## Music and podcasts
+
+This plugin does not offer music or podcasts from Jellyfin. It has no
+export, no handler and no file for them. The owner's music comes from
+[pyxis](../pyxis/README.md) and the podcasts from
+[ossicle](../ossicle/README.md); a second source for the same things is not
+needed (Korri ADR 0123). This section is the placeholder for them.
