@@ -145,6 +145,13 @@ already have, and reports the first Continue watching item at its own
 position. `--write-played` also reports a watched movie as played to its
 end.
 
+On aka, 2026-12-13, korrid `feat/watching-korrid` e951b80cc: the
+declaration was admitted as `@dev:jellyfin` with both families and the
+`address` setting; 21 of 21 cases passed through korrid's evaluator and
+admission. The live check with a token that is not real reached the owner's
+server and stopped at `movies.list` with HTTP 401, and printed no token.
+No live check with a real token has run.
+
 ### Not confirmed until the live check runs
 
 These come from the OpenAPI document and Jellyfin's source, not from the

@@ -146,7 +146,7 @@ impl Live<'_> {
                 return Ok(output);
             };
             for request in requests.as_array().into_iter().flatten() {
-                responses.push(self.perform(request)?);
+                responses.push(self.perform(request).map_err(|e| format!("{operation}: {e}"))?);
             }
         }
         Err(format!("{operation}: the fourth call did not return a result"))
@@ -237,7 +237,13 @@ impl Live<'_> {
         let at = find(&stdout, marker.as_bytes()).ok_or_else(|| format!("curl failed: {}", self.redact(&String::from_utf8_lossy(&out.stderr))))?;
         let tail = String::from_utf8_lossy(&stdout[at + marker.len()..]).into_owned();
         let (status, kind) = tail.split_once(' ').unwrap_or((&tail, ""));
-        Ok((status.parse().unwrap_or(0), kind.to_owned(), stdout[..at].to_vec()))
+        // No HTTP answer (DNS, connect, TLS, timeout): korrid's
+        // ProviderUnreachable, never given to the handler.
+        let status: u16 = status.parse().unwrap_or(0);
+        if status == 0 {
+            return Err(format!("unreachable: {}", self.redact(String::from_utf8_lossy(&out.stderr).trim())));
+        }
+        Ok((status, kind.to_owned(), stdout[..at].to_vec()))
     }
 
     fn redact(&self, text: &str) -> String {
