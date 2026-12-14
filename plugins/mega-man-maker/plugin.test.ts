@@ -14,8 +14,8 @@ const launchInput = () => ({
   saveRoot: "/unused-save-root",
   cacheRoot: "/var/lib/korri/cache",
   files: {
-    "proton-launch": "/nix/store/mmm/bin/mega-man-maker-proton",
-    "game-unpack": "/nix/store/mmm/bin/mega-man-maker-unpack",
+    "mega-man-maker/proton-launch": "/nix/store/mmm/bin/mega-man-maker-proton",
+    "mega-man-maker/game-unpack": "/nix/store/mmm/bin/mega-man-maker-unpack",
   },
   artifacts: { "@korri:proton/cachyos": proton },
 })
@@ -31,7 +31,7 @@ describe("Mega Man Maker declaration", () => {
           bytes: 83060701,
         },
       ],
-      unpack: "game-unpack",
+      unpack: "mega-man-maker/game-unpack",
     })
   })
 
@@ -45,7 +45,7 @@ describe("Mega Man Maker declaration", () => {
 
   test("the runner accepts that release and needs only Proton", () => {
     expect(runners.proton).toEqual({
-      program: "proton-launch",
+      program: "mega-man-maker/proton-launch",
       releases: [dataWin],
       artifacts: ["@korri:proton/cachyos"],
     })

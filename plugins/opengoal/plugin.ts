@@ -8,13 +8,22 @@ export const title = "Jak and Daxter trilogy"
 export const description =
   "Runs OpenGOAL with matching native game data prepared off-device from your own PS2 discs."
 
-// source.nix fixes this to the same target as the packaged native runtime.
-// No device probing or architecture fallback occurs in the plugin.
-const system = "x86_64-linux"
+// Core ADR 0107: the folder's one program, built by program.nix; each
+// reference is <program>/<path key>.
+export const programs = {
+  "opengoal": {
+    nix: { flake: "../..#korri-opengoal-program" },
+    paths: {
+      "opengoal": "bin/opengoal",
+    },
+  },
+}
 
 // Actual out/<game>/iso/GAME.CGO files emitted by OpenGOAL 0.3.8 for each
-// instruction set. These are not ISO or complete-directory identities.
-const releases = {
+// instruction set. These are not ISO or complete-directory identities. One
+// folder serves both systems, so each runner accepts both instruction sets'
+// data; a device holds only data prepared for its own.
+const bySystem = {
   "x86_64-linux": {
     jak1: ["sha256:3cda4bc7f551a51d2fa9c4d5949549237ea846ce4851437403dbe91548a52807"],
     jak2: [
@@ -32,19 +41,24 @@ const releases = {
     ],
     jak3: ["sha256:7280fce6003568d10b36cc26cb7cac13a545959e44353b7bbe1bd1a73eadb58a"],
   },
-}[system]
+}
+const releases = {
+  jak1: [...bySystem["x86_64-linux"].jak1, ...bySystem["aarch64-linux"].jak1],
+  jak2: [...bySystem["x86_64-linux"].jak2, ...bySystem["aarch64-linux"].jak2],
+  jak3: [...bySystem["x86_64-linux"].jak3, ...bySystem["aarch64-linux"].jak3],
+}
 
 export const runners = {
   jak1: {
-    program: "opengoal",
+    program: "opengoal/opengoal",
     releases: releases.jak1,
   },
   jak2: {
-    program: "opengoal",
+    program: "opengoal/opengoal",
     releases: releases.jak2,
   },
   jak3: {
-    program: "opengoal",
+    program: "opengoal/opengoal",
     releases: releases.jak3,
   },
 }

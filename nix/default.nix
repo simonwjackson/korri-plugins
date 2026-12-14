@@ -23,23 +23,6 @@ flake-utils.lib.eachSystem [ "x86_64-linux" "aarch64-linux" ] (
       config.allowUnfreePredicate = pkgs.config.allowUnfreePredicate;
     };
     opengoalPackages = import ../plugins/opengoal/package.nix { pkgs = devicePkgs; };
-    verifyOpengoal = pkgs.writeShellApplication {
-      name = "verify-opengoal";
-      runtimeInputs = [
-        pkgs.xorg.xorgserver
-        pkgs.xorg.xauth
-        pkgs.imagemagick
-        pkgs.pulseaudio
-        pkgs.dbus
-      ];
-      text = ''
-        export LIBGL_DRIVERS_PATH=${pkgs.mesa}/lib/dri
-        export LD_LIBRARY_PATH=${pkgs.lib.makeLibraryPath [ pkgs.mesa ]}
-        export __GLX_VENDOR_LIBRARY_NAME=mesa
-        exec dbus-run-session -- ${pkgs.python3}/bin/python3 ${./opengoal-owned-check.py} \
-          ${packages.korri-plugin-opengoal} ${korri.packages.${system}.korrid}/bin/korrid "$@"
-      '';
-    };
     prepareOpengoal = pkgs.writeShellApplication {
       name = "prepare-opengoal";
       text = ''
@@ -53,21 +36,38 @@ flake-utils.lib.eachSystem [ "x86_64-linux" "aarch64-linux" ] (
       }
       // {
         opengoal = opengoalPackages.runtime;
-        korri-plugin-opengoal = mkPlugin {
-          publisher.namespace = "@simonwjackson";
-          source = import ../plugins/opengoal/source.nix { inherit pkgs; };
-          plugin =
-            _:
-            import ../plugins/opengoal/plugin.nix {
-              opengoalRuntime = opengoalPackages.runtime;
-            };
-        };
       }
       // pkgs.lib.optionalAttrs (system == "aarch64-linux") {
         korri-plugin-mega-man-arena = megaManArenaPlugin;
       };
     # Core ADR 0107: a plugin folder; its one program is built here.
     hashlinkFillProgram = import ../plugins/hashlink-fill/program.nix { inherit pkgs; };
+    # Core ADR 0107: the per-game plugin folders and their programs.
+    folderProgram = import ./folder-program.nix { inherit pkgs; };
+    folderPrograms = {
+      "2ship" = folderProgram "2ship" (
+        import ../plugins/2ship/program.nix { pkgs = devicePkgs; }
+      );
+      mega-man-maker = folderProgram "mega-man-maker" (
+        import ../plugins/mega-man-maker/program.nix { inherit pkgs; }
+      );
+      mega-man-rock-n-roll = folderProgram "mega-man-rock-n-roll" (
+        import ../plugins/mega-man-rock-n-roll/program.nix { pkgs = devicePkgs; }
+      );
+      opengoal = folderProgram "opengoal" (
+        import ../plugins/opengoal/program.nix { opengoalRuntime = opengoalPackages.runtime; }
+      );
+    };
+    folderCheck =
+      name:
+      import ./folder-check.nix {
+        inherit pkgs name;
+        program = folderPrograms.${name};
+        contract = korri.lib.${system}.pluginContract;
+        surface = korri + "/contracts/generated/surface.ts";
+        settings = korri.lib.${system}.pluginSettingsContract;
+        inherit (korri.packages.${system}.korrid) devDeclaration;
+      };
     smwPlugin = mkPlugin {
       publisher.namespace = "@simonwjackson";
       source = ../plugins/super-mario-world;
@@ -81,15 +81,6 @@ flake-utils.lib.eachSystem [ "x86_64-linux" "aarch64-linux" ] (
       };
       plugin = _: import ../plugins/signs-of-rain/plugin.nix { inherit signsOfRainPackage; };
     };
-    # The ZIP is a korrid-downloaded artifact (Korri ADR 0013), not in the closure.
-    megaManRockNRollPlugin = mkPlugin {
-      publisher.namespace = "@simonwjackson";
-      source = pkgs.lib.fileset.toSource {
-        root = ../plugins/mega-man-rock-n-roll;
-        fileset = ../plugins/mega-man-rock-n-roll/plugin.ts;
-      };
-      plugin = _: import ../plugins/mega-man-rock-n-roll/plugin.nix { pkgs = devicePkgs; };
-    };
     # The ZIP is a korrid-downloaded artifact (Korri ADR 0013), not in the
     # closure. Its runner needs @korri:proton's Proton-CachyOS, an arm64-only
     # build, so the plugin exists for aarch64-linux only.
@@ -100,15 +91,6 @@ flake-utils.lib.eachSystem [ "x86_64-linux" "aarch64-linux" ] (
         fileset = ../plugins/mega-man-arena/plugin.ts;
       };
       plugin = _: import ../plugins/mega-man-arena/plugin.nix { inherit pkgs; };
-    };
-    # The ZIP and Proton are korrid-downloaded artifacts (Korri ADR 0012/0013).
-    megaManMakerPlugin = mkPlugin {
-      publisher.namespace = "@simonwjackson";
-      source = pkgs.lib.fileset.toSource {
-        root = ../plugins/mega-man-maker;
-        fileset = ../plugins/mega-man-maker/plugin.ts;
-      };
-      plugin = _: import ../plugins/mega-man-maker/plugin.nix { inherit pkgs; };
     };
     # The engines use the Sustainable Use License. Keep permission scoped to
     # these two packages instead of enabling every unfree dependency.
@@ -144,38 +126,11 @@ flake-utils.lib.eachSystem [ "x86_64-linux" "aarch64-linux" ] (
         hostPackage = korri.packages.${system}.korri-plugin-host;
         korridPackage = korri.packages.${system}.korrid;
       };
-    twoShipPlugin = mkPlugin {
-      publisher.namespace = "@simonwjackson";
-      source = ../plugins/2ship;
-      plugin = _: import ../plugins/2ship/plugin.nix { pkgs = devicePkgs; };
-    };
     verifySmw = pkgs.writeShellApplication {
       name = "verify-smw";
       text = ''
         exec ${pkgs.python3}/bin/python3 ${./smw-runtime-check.py} \
           ${smwPlugin} ${korri.packages.${system}.korrid}/bin/korrid "$@"
-      '';
-    };
-    twoShipEarlyWindow = pkgs.runCommandCC "2ship-early-window" { } ''
-      mkdir -p "$out/lib"
-      $CC -Wall -Wextra -Werror -shared -fPIC ${./2ship-early-window.c} \
-        -ldl -o "$out/lib/2ship-early-window.so"
-    '';
-    verifyTwoShip = pkgs.writeShellApplication {
-      name = "verify-2ship";
-      runtimeInputs = [
-        pkgs.xorg.xorgserver
-        pkgs.xorg.xauth
-        pkgs.xdotool
-      ];
-      text = ''
-        export LIBGL_DRIVERS_PATH=${pkgs.mesa}/lib/dri
-        export LD_LIBRARY_PATH=${pkgs.lib.makeLibraryPath [ pkgs.mesa ]}
-        export __GLX_VENDOR_LIBRARY_NAME=mesa
-        export SDL_VIDEODRIVER=x11
-        export KORRI_2SHIP_EARLY_WINDOW_PROBE=${twoShipEarlyWindow}/lib/2ship-early-window.so
-        exec ${pkgs.python3}/bin/python3 ${./2ship-runtime-check.py} \
-          ${twoShipPlugin} ${korri.packages.${system}.korrid}/bin/korrid "$@"
       '';
     };
     zquestMidiProof = import ./zquest-midi-proof.nix { inherit pkgs; };
@@ -206,17 +161,15 @@ flake-utils.lib.eachSystem [ "x86_64-linux" "aarch64-linux" ] (
           '  nix build --no-link .#checks.aarch64-linux.korri-fallout1-ce-plugin .#checks.aarch64-linux.korri-fallout2-ce-plugin' \
           'Fallout runners need registered MASTER.DAT releases and writable installed data folders.' \
           'OpenGOAL supports x86_64-linux and aarch64-linux; builds and preparation run off-device:' \
-          '  nix build --no-link .#korri-plugin-opengoal' \
+          '  nix build --no-link .#korri-opengoal-program' \
           '  nix build --no-link .#checks.x86_64-linux.korri-opengoal-plugin' \
           '  nix build --no-link .#checks.aarch64-linux.korri-opengoal-plugin' \
           '  nix run .#prepare-opengoal -- --game jak2 --instruction-set arm64 --iso /path/to/owned.iso --output /path/to/new-data' \
-          '  nix run .#verify-opengoal -- /path/to/prepared-data --game jak2  # build machines only' \
           'OpenGOAL requires architecture-matched out/<game>/iso/GAME.CGO releases and their complete prepared directories.' \
           '2 Ship 2 Harkinian supports x86_64 and aarch64 Linux:' \
-          '  nix build --no-link .#korri-plugin-2ship' \
+          '  nix build --no-link .#korri-2ship-program' \
           '  nix build --no-link .#checks.x86_64-linux.korri-2ship-plugin' \
           '  nix build --no-link .#checks.aarch64-linux.korri-2ship-plugin' \
-          '  nix run .#verify-2ship -- /path/to/owned/USA-ROM.n64  # temporary game assets only' \
           'SMW builds need no ROM. Its verify app explicitly uses an owned ROM.' \
           'No signing, binary publication or device installation runs here.'
       '';
@@ -229,12 +182,10 @@ flake-utils.lib.eachSystem [ "x86_64-linux" "aarch64-linux" ] (
       korri-plugin-signs-of-rain = signsOfRainPlugin;
       korri-plugin-fallout1-ce = fallout1Plugin;
       korri-plugin-fallout2-ce = fallout2Plugin;
-      verify-opengoal = verifyOpengoal;
-      korri-plugin-2ship = twoShipPlugin;
-      verify-2ship = verifyTwoShip;
-      korri-plugin-mega-man-rock-n-roll = megaManRockNRollPlugin;
-      korri-plugin-mega-man-maker = megaManMakerPlugin;
-    };
+    }
+    // pkgs.lib.mapAttrs' (
+      name: program: pkgs.lib.nameValuePair "korri-${name}-program" program
+    ) folderPrograms;
     checks = {
       korri-hashlink-fill-plugin = import ./hashlink-fill-check.nix {
         inherit pkgs;
@@ -244,14 +195,7 @@ flake-utils.lib.eachSystem [ "x86_64-linux" "aarch64-linux" ] (
         settings = korri.lib.${system}.pluginSettingsContract;
         inherit (korri.packages.${system}.korrid) devDeclaration;
       };
-      korri-2ship-plugin = import ./2ship-check.nix {
-        inherit pkgs;
-        package = twoShipPlugin;
-        deviceGlibc = devicePkgs.glibc;
-        contract = korri.lib.${system}.pluginContract;
-        hostPackage = korri.packages.${system}.korri-plugin-host;
-        korridPackage = korri.packages.${system}.korrid;
-      };
+      korri-2ship-plugin = folderCheck "2ship";
       korri-signs-of-rain-plugin = import ./signs-of-rain-check.nix {
         inherit pkgs signsOfRainPackage;
         package = signsOfRainPlugin;
@@ -272,33 +216,10 @@ flake-utils.lib.eachSystem [ "x86_64-linux" "aarch64-linux" ] (
         inherit pkgs;
       };
       korri-mega-man-arena-source = import ./mega-man-arena-source-check.nix { inherit pkgs; };
-      korri-mega-man-rock-n-roll-plugin = import ./mega-man-rock-n-roll-check.nix {
-        inherit pkgs;
-        package = megaManRockNRollPlugin;
-        deviceGlibc = devicePkgs.glibc;
-        contract = korri.lib.${system}.pluginContract;
-        surface = korri + "/contracts/generated/surface.ts";
-        settings = korri.lib.${system}.pluginSettingsContract;
-      };
+      korri-mega-man-rock-n-roll-plugin = folderCheck "mega-man-rock-n-roll";
       korri-mega-man-maker-source = import ./mega-man-maker-source-check.nix { inherit pkgs; };
-      korri-mega-man-maker-plugin = import ./mega-man-maker-check.nix {
-        inherit pkgs;
-        package = megaManMakerPlugin;
-        contract = korri.lib.${system}.pluginContract;
-        surface = korri + "/contracts/generated/surface.ts";
-        settings = korri.lib.${system}.pluginSettingsContract;
-        hostPackage = korri.packages.${system}.korri-plugin-host;
-        korridPackage = korri.packages.${system}.korrid;
-      };
-      korri-opengoal-plugin = import ./opengoal-check.nix {
-        inherit pkgs;
-        package = packages.korri-plugin-opengoal;
-        deviceGlibc = devicePkgs.glibc;
-        tools = if system == "x86_64-linux" then opengoalPackages.tools else null;
-        contract = korri.lib.${system}.pluginContract;
-        hostPackage = korri.packages.${system}.korri-plugin-host;
-        korridPackage = korri.packages.${system}.korrid;
-      };
+      korri-mega-man-maker-plugin = folderCheck "mega-man-maker";
+      korri-opengoal-plugin = folderCheck "opengoal";
     }
     // pkgs.lib.optionalAttrs (system == "aarch64-linux") {
       korri-mega-man-arena-plugin = import ./mega-man-arena-check.nix {
@@ -323,16 +244,6 @@ flake-utils.lib.eachSystem [ "x86_64-linux" "aarch64-linux" ] (
         type = "app";
         program = "${zquestMidiProof.runtime}/bin/zquest-midi-proof-runtime";
         meta.description = "Compare three private QSTs off-device with network isolation and null audio.";
-      };
-      verify-opengoal = {
-        type = "app";
-        program = "${verifyOpengoal}/bin/verify-opengoal";
-        meta.description = "Test native OpenGOAL startup with prepared owned data on a build machine.";
-      };
-      verify-2ship = {
-        type = "app";
-        program = "${verifyTwoShip}/bin/verify-2ship";
-        meta.description = "Test 2 Ship extraction, startup, saves and shutdown with an owned ROM on a build machine.";
       };
       verify-smw = {
         type = "app";

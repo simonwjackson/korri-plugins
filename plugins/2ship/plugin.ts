@@ -8,6 +8,17 @@ export const title = "2 Ship 2 Harkinian"
 export const description =
   "Runs Majora's Mask natively from your own supported Nintendo 64 ROM."
 
+// Core ADR 0107: the folder's one program, built by program.nix; each
+// reference is <program>/<path key>.
+export const programs = {
+  "2ship": {
+    nix: { flake: "../..#korri-2ship-program" },
+    paths: {
+      "2ship": "bin/2ship",
+    },
+  },
+}
+
 export const systems = {
   n64: {
     title: "Nintendo 64",
@@ -17,7 +28,7 @@ export const systems = {
 
 export const runners = {
   "2ship": {
-    program: "2ship",
+    program: "2ship/2ship",
     releases: [
       // Owner's NTSC-U 1.0 dump, 32 MiB. Original bytes and big-endian form.
       "sha256:8dc31559174f958a938ab7eccb25dd310a4167f98cb68a521181f4653b684431",

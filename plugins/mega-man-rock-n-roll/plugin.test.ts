@@ -13,8 +13,8 @@ const launchInput = () => ({
   saveRoot: "/unused-save-root",
   cacheRoot: "/var/lib/korri/cache",
   files: {
-    "godot-launch": "/nix/store/mmrnr/bin/mega-man-rock-n-roll-godot",
-    "game-unpack": "/nix/store/mmrnr/bin/mega-man-rock-n-roll-unpack",
+    "mega-man-rock-n-roll/godot-launch": "/nix/store/mmrnr/bin/mega-man-rock-n-roll-godot",
+    "mega-man-rock-n-roll/game-unpack": "/nix/store/mmrnr/bin/mega-man-rock-n-roll-unpack",
   },
   artifacts: {},
 })
@@ -31,7 +31,7 @@ describe("Mega Man Rock N Roll declaration", () => {
 
   test("the runner accepts that release and needs no other artifact", () => {
     expect(runners.godot).toEqual({
-      program: "godot-launch",
+      program: "mega-man-rock-n-roll/godot-launch",
       releases: [dataPck],
     })
   })

@@ -13,6 +13,18 @@ export const title = "Mega Man Rock N Roll"
 export const description =
   "Public Linux 1.3 ZIP for Dennis Engelhard's Mega Man Rock N Roll."
 
+// Core ADR 0107: the folder's one program, built by program.nix; each
+// reference is <program>/<path key>.
+export const programs = {
+  "mega-man-rock-n-roll": {
+    nix: { flake: "../..#korri-mega-man-rock-n-roll-program" },
+    paths: {
+      "game-unpack": "bin/game-unpack",
+      "godot-launch": "bin/godot-launch",
+    },
+  },
+}
+
 // The release identity: the SHA-256 of `data.pck`, not of the ZIP (ADR 0013).
 const dataPck =
   "sha256:eb6fc0155b1996c5fcc5b42d6ec3f9c3aea4ba1e9aca5389cd7da8070310bd41"
@@ -30,7 +42,7 @@ export const artifacts = {
         bytes: 97511960,
       },
     ],
-    unpack: "game-unpack",
+    unpack: "mega-man-rock-n-roll/game-unpack",
   },
 }
 
@@ -50,7 +62,7 @@ export const games = {
 // No system: the runner accepts the release by its hash.
 export const runners = {
   godot: {
-    program: "godot-launch",
+    program: "mega-man-rock-n-roll/godot-launch",
     releases: [dataPck],
   },
 }

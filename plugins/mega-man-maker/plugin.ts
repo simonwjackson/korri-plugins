@@ -13,6 +13,18 @@ export const title = "Mega Man Maker"
 export const description =
   "Public Windows 1.10.4.2 release of Mega Man Maker, run with Proton."
 
+// Core ADR 0107: the folder's one program, built by program.nix; each
+// reference is <program>/<path key>.
+export const programs = {
+  "mega-man-maker": {
+    nix: { flake: "../..#korri-mega-man-maker-program" },
+    paths: {
+      "game-unpack": "bin/game-unpack",
+      "proton-launch": "bin/proton-launch",
+    },
+  },
+}
+
 // The release identity: the SHA-256 of `data.win`, the game's content, not of
 // the ZIP or of the GameMaker runner `MegaMaker.exe` (ADR 0013).
 const dataWin =
@@ -30,7 +42,7 @@ export const artifacts = {
         bytes: 83060701,
       },
     ],
-    unpack: "game-unpack",
+    unpack: "mega-man-maker/game-unpack",
   },
 }
 
@@ -51,7 +63,7 @@ export const games = {
 // `@korri:proton` plugin's artifact; korrid downloads it before the launch.
 export const runners = {
   proton: {
-    program: "proton-launch",
+    program: "mega-man-maker/proton-launch",
     releases: [dataWin],
     artifacts: ["@korri:proton/cachyos"],
   },
