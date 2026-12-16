@@ -70,6 +70,7 @@ export const games = {
     title: "Jak and Daxter: The Precursor Legacy",
     releases: {
       prepared: {
+        system: "ps2",
         hashes: releases.jak1,
         file: "opengoal/jak1/out/jak1/iso/GAME.CGO",
       },
@@ -79,10 +80,12 @@ export const games = {
     title: "Jak II",
     releases: {
       prepared: {
+        system: "ps2",
         hashes: [releases.jak2[0]],
         file: "opengoal/jak2/out/jak2/iso/GAME.CGO",
       },
       renegade: {
+        system: "ps2",
         hashes: [releases.jak2[1]],
         file: "opengoal/jak2-renegade/out/jak2/iso/GAME.CGO",
       },
@@ -92,6 +95,7 @@ export const games = {
     title: "Jak 3",
     releases: {
       prepared: {
+        system: "ps2",
         hashes: releases.jak3,
         file: "opengoal/jak3/out/jak3/iso/GAME.CGO",
       },

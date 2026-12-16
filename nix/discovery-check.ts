@@ -176,11 +176,14 @@ for (const [system, expectedHashes] of Object.entries(opengoalHashes)) {
       ] as const) {
         const runner = plugin.runners[game]
         assert.deepEqual(runner.releases, expectedHashes[game])
+        // Owner decision 2026-12-16: a port names its original machine.
         const prepared = {
+          system: "ps2",
           hashes: [runner.releases[0]],
           file: `opengoal/${game}/out/${game}/iso/GAME.CGO`,
         }
         const renegade = {
+          system: "ps2",
           hashes: [runner.releases[1]],
           file: "opengoal/jak2-renegade/out/jak2/iso/GAME.CGO",
         }
